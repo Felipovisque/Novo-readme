@@ -1,24 +1,23 @@
-@font-face{font-family:"Courier Prime";font-weight:400;src:url(fontes/courier-prime-latin-400-normal.woff2) format("woff2")}
-@font-face{font-family:"Courier Prime";font-weight:700;src:url(fontes/courier-prime-latin-700-normal.woff2) format("woff2")}
-:root{--papel:#000;--tinta:#f3b9bf}
+@font-face{font-family:"Bodoni Moda";font-style:italic;font-weight:400;src:url(fontes/bodoni-moda-latin-400-italic.woff2) format("woff2")}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
-body{overflow:hidden;background:var(--papel);color:var(--tinta);font:400 16px/1.4 "Courier Prime",monospace}
-#tela{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
-#tela.pegando{cursor:grabbing}
-button{font:inherit;color:inherit;background:none;border:0;padding:10px 4px;min-height:44px;cursor:pointer;text-decoration:underline;text-underline-offset:4px;white-space:nowrap}
-button:hover{text-decoration-thickness:2px}
-:focus-visible{outline:2px solid var(--tinta);outline-offset:3px}
-#pular{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));transition:opacity .4s}
-#controles{position:fixed;left:0;right:0;bottom:max(10px,env(safe-area-inset-bottom));padding:0 20px;text-align:center;opacity:0;transition:opacity 1.2s;pointer-events:none}
-.pronta #controles{opacity:1}
-.pronta .linha{pointer-events:auto}
-.pronta #pular{opacity:0;pointer-events:none;visibility:hidden}
-#dica{margin:0 0 2px;text-wrap:balance}
-.linha{display:inline-flex;align-items:center;gap:12px;max-width:100%}
-.linha button{margin-left:12px}
-input[type=range]{appearance:none;-webkit-appearance:none;width:200px;min-width:60px;flex:0 1 auto;height:44px;margin:0;background:linear-gradient(var(--tinta),var(--tinta)) center/100% 2px no-repeat;cursor:pointer}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--tinta)}
-input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:var(--tinta)}
-#erro{position:fixed;inset:0;margin:auto;height:fit-content;max-width:34ch;padding:20px}
-@media(max-width:480px){.linha{gap:8px;font-size:15px}.linha button{margin-left:2px}}
+body{overflow:hidden;background:#000;color:#ffe9e2;font:italic 400 18px/1.35 "Bodoni Moda",Didot,Georgia,serif;-webkit-user-select:none;user-select:none}
+#tela{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:pointer}
+main{position:fixed;left:0;right:0;bottom:max(76px,calc(env(safe-area-inset-bottom) + 64px));padding:0 24px;text-align:center;pointer-events:none;display:grid;justify-items:center;gap:8px}
+p{margin:0}
+#frase{font-size:clamp(27px,4.2vw,50px);line-height:1.18;max-width:21em;text-wrap:balance;text-shadow:0 0 34px #000,0 0 16px #000,0 0 6px #000;opacity:0;filter:blur(10px);transform:translateY(8px);transition:opacity 1.4s,filter 1.4s,transform 1.8s cubic-bezier(.2,.7,.2,1)}
+#frase.la{opacity:1;filter:none;transform:none}
+button{font:inherit;color:inherit;background:none;border:0;min-height:44px;padding:8px 10px;cursor:pointer}
+nav button{opacity:.62;font-size:17px;transition:opacity .4s}
+nav button:hover{opacity:1}
+:focus-visible{outline:1px solid #ffe9e2;outline-offset:2px}
+#comecar{pointer-events:auto;font-size:20px;animation:respira 2.8s ease-in-out infinite}
+@keyframes respira{50%{opacity:.4}}
+#dica{opacity:0;transition:opacity 1.5s;height:0;overflow:visible;font-size:18px}
+.fim #dica{opacity:.75}
+.andando #comecar{display:none}
+nav{position:fixed;left:0;right:0;bottom:max(10px,env(safe-area-inset-bottom));padding:0 14px;display:flex;justify-content:space-between}
+body:not(.andando) #pular{visibility:hidden}
+#erro{position:fixed;inset:0;margin:auto;height:fit-content;max-width:30ch;padding:20px;text-align:center}
+@media(max-width:600px){.fim main{bottom:max(104px,calc(env(safe-area-inset-bottom) + 92px))}}
+@media(prefers-reduced-motion:reduce){#comecar{animation:none}#frase{filter:none;transform:none}}
