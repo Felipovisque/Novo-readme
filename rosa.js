@@ -10,7 +10,7 @@ const T_CHEGADA = 13;    // até quando entram frases novas
 const T_VOO = 1.7;       // letra saindo da frase até a flor
 const T_ABRIR = 7;       // duração do desabrochar
 
-const NA_FRENTE = 0.3;     // fração das frases que atravessa a tela; as outras brotam na própria pétala
+const NA_FRENTE = 0.11;    // fração das frases que atravessa a tela; as outras brotam como pontos de luz na própria pétala
 
 const PETALAS = 27, ALT = 0.062, LARG = 0.036;
 const AUREO = 2.399963;
@@ -45,7 +45,7 @@ vec3 S(vec4 p, float u, float v){
   vec3 d=vec3(cos(a),0.,sin(a)), l=vec3(sin(a),0.,-cos(a));
   if(p.x>.5 && p.x<1.5){
     float s=u*.5+.5, g=6.2832*v;
-    float r=.042+.075*smoothstep(.09,.0,s);
+    float r=.031+.08*smoothstep(.09,.0,s);
     return caule(s)+r*vec3(cos(g),0.,sin(g));
   }
   float L, w, r=0., y=0., f0, f1, curva=0., barriga=0., b;
@@ -53,7 +53,7 @@ vec3 S(vec4 p, float u, float v){
     b=smoothstep(0.,1.,clamp(uAbrir*1.7-.7*(1.-t),0.,1.));
     L=mix(1.,1.12,t);
     w=mix(.30,.66,t)*mix(.3,1.,smoothstep(0.,.55,v))*(1.-.14*smoothstep(.7,1.,v));
-    v*=(1.-.24*pow(abs(u),2.6)+.035*exp(-u*u*26.));
+    v*=(1.-.24*pow(abs(u),2.6)+.018*exp(-u*u*18.));
     f0=mix(mix(.22,1.05,t), mix(.34,1.32,t), b);
     f1=mix(mix(-.12,-.52,t), mix(-.22,1.02,pow(t,1.35)), b);
     curva=b*mix(.05,1.3,t)*(.8+.4*p.w);
@@ -104,18 +104,42 @@ void main(){
 const FS_MALHA = `#version 300 es
 precision highp float;
 in vec3 vN,vQ; in vec2 vUV; flat in vec4 vP; flat in float vCresce; out vec4 cor;
+uniform float uCamada; // 0 = pétalas de trás, vistas por transparência; 1 = superfície da frente
 void main(){
-  float onde=vP.x>.5&&vP.x<1.5 ? 1.-(vUV.x*.5+.5) : vUV.y;
-  if(vCresce<=0. || onde>vCresce*1.02) discard;
-  vec3 n=normalize(vN+1e-6); if(dot(n,vQ)>0.) n=-n;
-  float luz=.5+.5*dot(n,normalize(vec3(-.45,.8,.55)));
-  vec3 c;
-  if(vP.x<.5){
-    c=mix(vec3(.36,.015,.07),vec3(.72,.045,.14),smoothstep(.1,.85,vUV.y));
-    c=mix(c,vec3(.86,.17,.27),smoothstep(.86,1.,max(vUV.y,abs(vUV.x)*.94))*.55);
-    c*=mix(.42,1.16,luz)*mix(.82,1.04,vP.y);
-  } else c=mix(vec3(.07,.20,.13),vec3(.20,.42,.25),luz)*(vP.x>1.5&&abs(vUV.x)<.03?1.25:1.);
-  cor=vec4(c,1.);
+  bool petala=vP.x<.5, caule=vP.x>.5&&vP.x<1.5;
+  float onde=caule ? 1.-(vUV.x*.5+.5) : vUV.y;
+  float nasce=smoothstep(0.,.16,vCresce*1.16-onde);
+  if(nasce<=.01) discard;
+  vec3 n=normalize(vN+1e-6), olho=normalize(-vQ); if(dot(n,olho)<0.) n=-n;
+  vec3 L=normalize(vec3(-.45,.8,.55));
+  float nl=dot(n,L), frente=max(nl,0.), atraves=max(-nl,0.);
+  float borda=pow(1.-max(dot(n,olho),0.),2.6);
+  float brilho=pow(max(dot(n,normalize(L+olho)),0.),38.);
+  float beira=max(vUV.y,abs(vUV.x)*.97);
+  vec3 c; float a;
+  if(petala){
+    c=mix(vec3(.50,.03,.20),vec3(.90,.22,.44),smoothstep(.05,.62,vUV.y));
+    c=mix(c,vec3(1.,.55,.70),smoothstep(.55,1.,vUV.y)*.85);
+    // nervuras finas que abrem em leque
+    float x=vUV.x*(1.+.25*vUV.y)*17.+sin(vUV.y*5.+vP.w*9.)*.25;
+    float nerv=smoothstep(.75,1.,abs(cos(x*1.5708)))*smoothstep(1.,.35,vUV.y);
+    c*=1.-.13*nerv;
+    c*=.50+.62*frente+.42*atraves;
+    c+=vec3(1.,.72,.82)*(borda*.34+brilho*.20+smoothstep(.965,1.,beira)*.22);
+    a=mix(.50,.90,max(borda,smoothstep(.9,1.,beira)*.5));
+    a=mix(a,.80,smoothstep(.45,.0,vUV.y));
+  } else {
+    c=mix(vec3(.06,.24,.17),vec3(.30,.56,.38),.25+.75*frente);
+    if(!caule){
+      float x=abs(vUV.x);
+      float nerv=max(smoothstep(.05,.0,x),.5*smoothstep(.86,1.,cos((vUV.y*9.-x*2.2)*6.2832)));
+      c*=1.+.35*nerv; c+=atraves*vec3(.08,.20,.08);
+    }
+    c+=vec3(.62,.90,.72)*(borda*.30+brilho*.12);
+    a=caule?.82:mix(.60,.92,borda);
+  }
+  a*=nasce;
+  if(uCamada<.5) cor=vec4(c*nasce*(petala?.17:.25),1.); else cor=vec4(c,a);
 }`;
 const VS_LETRA = `#version 300 es
 precision highp float;
@@ -124,14 +148,13 @@ layout(location=3) in vec4 aFrase; // instante de entrada, posição na frase, e
 layout(location=4) in vec4 aJeito; // linha na tela, profundidade (negativa = vem da esquerda), acaso, glifo
 ${SUPERFICIE}
 uniform float uT,uMeiaL,uMeiaA; uniform vec3 uToque[4]; uniform vec2 uAtlas;
-out vec2 vG; out vec3 vQ; flat out vec4 vP; out float vSolta; out float vA;
+out vec2 vG,vC; flat out float vVerde; out float vPonto,vA;
 void main(){
-  vG=vec2(0.); vQ=vec3(0.); vP=aP; vSolta=0.; vA=0.;
+  vG=vec2(0.); vC=aC; vVerde=step(.5,aP.x); vPonto=0.; vA=0.;
   float tau=uT-aFrase.x;
   gl_Position=vec4(2.,2.,2.,1.);
   if(tau<0.) return;
   vec3 alvoC=vista(S(aP,aUV.x,aUV.y));
-  vec3 alvo=vista(S(aP,aUV.x+aC.x*aUV.z,clamp(aUV.y+aC.y*aUV.w,0.,1.)));
   // frase atravessando a tela da direita para a esquerda
   float lado=sign(aJeito.y), z=abs(aJeito.y), k=z/uCam.y, tam=aFrase.w*min(1.,.52+.32*uMeiaL/uMeiaA)*k;
   float passo=tam*.58, vel=uMeiaL*k*1.15/aFrase.z;
@@ -145,38 +168,35 @@ void main(){
   }
   float arco=aFrase.w==0.?0.:sin(3.14159*s);
   c+=arco*vec3(.35*sin(aJeito.z*40.),.45*cos(aJeito.z*23.),.5*aJeito.z);
-  vec3 canto=mix(vec3(aC.x*passo*.5,aC.y*tam*.5,0.),alvo-alvoC,s*s);
-  float solta=1.-smoothstep(.86,1.,m);
-  // toque: letras perto do dedo saltam e voltam
+  vec3 canto=mix(vec3(aC.x*passo*.5,aC.y*tam*.5,0.),vec3(aC*.03,0.),s);
+  // a letra vira um ponto de luz e se apaga dentro da pétala
+  float ponto=aFrase.w==0.?1.:smoothstep(.45,.85,m), some=1.-smoothstep(0.,.9,tau-sai-1.6);
+  // toque: um pouco de luz se solta da pétala e volta
   vec4 pc=projeta(alvoC); vec2 sc=pc.xy/pc.w;
   for(int i=0;i<4;i++){
     float q=uT-uToque[i].z; if(q<0.||q>5.||m<1.) continue;
     vec2 dd=(sc-uToque[i].xy)*vec2(uMeiaL/uMeiaA,1.);
     float f=smoothstep(.28,.0,length(dd));
     float e=f*(1.-exp(-7.*q))*exp(-1.3*q)*(1.-smoothstep(3.5,5.,q));
-    c+=e*vec3(normalize(dd+.001)*(.5+.9*aJeito.z)+.4*sin(aJeito.z*50.+q*3.), .9+aJeito.z*.6);
-    solta=max(solta,smoothstep(.01,.07,e));
-    canto=mix(canto,vec3(aC*vec2(.02,.035),0.),smoothstep(.0,.25,e));
+    c+=e*vec3(normalize(dd+.001)*(.4+1.6*aJeito.z)+.4*sin(aJeito.z*50.+q*3.), .9+aJeito.z*.6);
+    some=max(some,smoothstep(.02,.2,e)*step(aJeito.z,.45));
   }
-  vQ=c+canto; vSolta=solta; vA=aFrase.w==0.?smoothstep(.15,.8,m):smoothstep(0.,.3,tau)*mix(clamp(1.45-z/8.5,.4,1.),1.,s);
-  gl_Position=projeta(vQ); gl_Position.z-=.0035*gl_Position.w;
+  vPonto=ponto; vA=some*(aFrase.w==0.?smoothstep(.15,.8,m):smoothstep(0.,.3,tau)*mix(clamp(1.45-z/8.5,.4,1.),1.,s));
+  if(vA<=.004) return;
+  gl_Position=projeta(c+canto); gl_Position.z-=.0035*gl_Position.w;
   float g=aJeito.w; vec2 cel=vec2(mod(g,uAtlas.x),floor(g/uAtlas.x));
   vG=(cel+vec2(aC.x*.5+.5,.5-aC.y*.5))/uAtlas;
 }`;
 const FS_LETRA = `#version 300 es
 precision highp float;
-in vec2 vG; in vec3 vQ; flat in vec4 vP; in float vSolta; in float vA; out vec4 cor;
+in vec2 vG,vC; flat in float vVerde; in float vPonto,vA; out vec4 cor;
 uniform sampler2D uTex;
 void main(){
-  float a=texture(uTex,vG,-.6).r;
-  vec3 n=normalize(cross(dFdx(vQ),dFdy(vQ))+1e-9);
-  if(!gl_FrontFacing && vSolta<.5) discard;
-  if(dot(n,vQ)>0.) n=-n;
-  float luz=.5+.5*dot(n,normalize(vec3(-.45,.8,.55)));
-  bool verde=vP.x>.5;
-  vec3 pousada=(verde?vec3(.80,.93,.76):vec3(1.,.83,.84))*mix(.62,1.05,luz);
-  vec3 tinta=verde?vec3(.55,.80,.56):vec3(.96,.36,.45);
-  cor=vec4(mix(pousada,tinta,vSolta),a*vA*mix(.88,1.,vSolta));
+  float letra=texture(uTex,vG,-.6).r, d=length(vC);
+  float luz=exp(-d*d*5.)*smoothstep(1.,.7,d);
+  vec3 c=mix(vec3(1.,.62,.72),vec3(.62,.88,.68),vVerde);
+  c=mix(c,vec3(1.,.90,.92),vPonto*(1.-vVerde)*.6);
+  cor=vec4(c,mix(letra,luz*.8,vPonto)*vA);
 }`;
 
 function programa(vs, fs) {
@@ -278,7 +298,7 @@ atributo(0, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), 2, 2, 0, 0);
 atributo(1, dados, 4, 16, 0, 1);
 for (let i = 1; i < 4; i++) atributo(i + 1, null, 4, 16, i * 4, 1);
 
-const NU = 22, NV = 22, grade = [], tri = [];
+const NU = 36, NV = 30, grade = [], tri = [];
 for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) grade.push(i / NU * 2 - 1, j / NV);
 for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) {
   const a = j * (NU + 1) + i, b = a + NU + 1;
@@ -410,11 +430,16 @@ function quadro(agora) {
     gl.uniform4f(u.uCam, foco, dist, reserva * 0.45, 0);
     gl.uniform2f(u.uProj, 1 / (tg * asp), 1 / tg);
     if (p === pMalha.p) {
-      gl.disable(gl.BLEND); gl.depthMask(true);
-      gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 2);
       gl.bindVertexArray(vaoMalha);
-      gl.drawElementsInstanced(gl.TRIANGLES, tri.length, gl.UNSIGNED_SHORT, 0, partes.length);
-      gl.disable(gl.POLYGON_OFFSET_FILL);
+      const desenha = () => gl.drawElementsInstanced(gl.TRIANGLES, tri.length, gl.UNSIGNED_SHORT, 0, partes.length);
+      // 1) todas as camadas somadas de leve, em qualquer ordem
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR);
+      gl.disable(gl.DEPTH_TEST); gl.uniform1f(u.uCamada, 0); desenha();
+      // 2) descobre qual superfície está na frente
+      gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true);
+      gl.colorMask(false, false, false, false); desenha(); gl.colorMask(true, true, true, true);
+      // 3) pinta só ela, translúcida
+      gl.uniform1f(u.uCamada, 1); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); desenha();
     } else {
       gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
       gl.uniform1f(u.uMeiaL, dist * tg * asp); gl.uniform1f(u.uMeiaA, dist * tg);
