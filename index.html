@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Uma rosa escrita</title>
+<meta name="theme-color" content="#000000">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<canvas id="tela" role="img" aria-label="Uma rosa feita de frases, que se monta e desabrocha"></canvas>
+<button id="pular" type="button">Pular</button>
+<div id="controles" inert>
+  <p id="dica">Arraste para girar. Toque numa pétala para soltar as letras.</p>
+  <div class="linha">
+    <label for="abertura">Botão</label>
+    <input id="abertura" type="range" min="0" max="100" value="100" aria-label="Abertura da rosa">
+    <span aria-hidden="true">Aberta</span>
+    <button id="denovo" type="button">Ver de novo</button>
+  </div>
+</div>
+<p id="erro" hidden>Este navegador não conseguiu desenhar a rosa. Tente abrir no Chrome, Edge, Firefox ou Safari atualizado.</p>
+<script src="frases.js"></script>
+<script src="rosa.js"></script>
+</body>
+</html>
